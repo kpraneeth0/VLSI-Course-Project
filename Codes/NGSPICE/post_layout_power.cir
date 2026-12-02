@@ -1,0 +1,84 @@
+* Post-layout 4-bit hybrid CLA: Average Power & PDP at fmax (Tclk = 600 ps, 1.667 GHz)
+.include TSMC_180nm.txt
+.include cla_fixed.spice
+.param lambda=0.09u
+.param min_size=0.36u
+.global vdd
+
+VDD    VDD   0 1.8V
+VCLK   CLK   0 PULSE(0 1.8 0    10p 10p 290p 600p)
+VCLK_D CLK_d 0 PULSE(0 1.8 285p 10p 10p 295p 600p)
+
+* Active multi-cycle switching vectors (representative worst-case switching activity)
+VA3_in A3_in 0 PWL(0 1.8  2090p 1.8 2100p 0  3290p 0 3300p 1.8)
+VA2_in A2_in 0 DC 1.8V
+VA1_in A1_in 0 DC 1.8V
+VA0_in A0_in 0 PWL(0 1.8  2690p 1.8 2700p 0  3290p 0 3300p 1.8)
+
+VB3_in B3_in 0 DC 0V
+VB2_in B2_in 0 DC 0V
+VB1_in B1_in 0 DC 0V
+VB0_in B0_in 0 PWL(0 0    2690p 0   2700p 1.8)
+
+VC0_in C0_in 0 PWL(0 0  890p 0 900p 1.8  1490p 1.8 1500p 0  2090p 0 2100p 1.8  2690p 1.8 2700p 0)
+
+.subckt INV_LOAD In Out vdd gnd
+Mp Out In vdd vdd CMOSP W={20*lambda} L={2*lambda} AS={100*lambda*lambda} PS={50*lambda} AD={100*lambda*lambda} PD={50*lambda}
+Mn Out In 0 0 CMOSN W={10*lambda} L={2*lambda} AS={50*lambda*lambda} PS={30*lambda} AD={50*lambda*lambda} PD={30*lambda}
+.ends INV_LOAD
+
+* Layout pin aliases
+VMCLK CLK   a_n816_n123# 0
+VMA0  A0_in a_n668_n191# 0
+VMA1  A1_in a_n667_n83#  0
+VMA2  A2_in a_n668_26#   0
+VMA3  A3_in a_n581_176#  0
+VMB0  B0_in a_n798_n194# 0
+VMB1  B1_in a_n806_n94#  0
+VMB2  B2_in a_n806_12#   0
+VMB3  B3_in a_n794_122#  0
+
+VMC0  C0_in a_n558_n282# 0
+
+VS0 YY0 a_n39_n361#  0
+VS1 YY1 a_573_n129#  0
+VS2 YY2 a_385_n133#  0
+VS3 YY3 a_164_n143#  0
+VQ4 C4  a_n46_158#   0
+VQ0 S0  a_194_n372#  0
+VQ1 S1  a_590_n244#  0
+VQ2 S2  a_425_n266#  0
+VQ3 S3  a_206_n265#  0
+
+XL_C4 C4 C4o vdd 0 INV_LOAD
+XL_S3 S3 S3o vdd 0 INV_LOAD
+XL_S2 S2 S2o vdd 0 INV_LOAD
+XL_S1 S1 S1o vdd 0 INV_LOAD
+XL_S0 S0 S0o vdd 0 INV_LOAD
+
+.tran 1p 4500p
+
+.control
+  run
+
+  * 1. VDD Power (logic + precharge + output drivers)
+  meas tran i_vdd_avg AVG i(VDD) FROM=600p TO=4200p
+  let p_vdd_mw = -1.8 * i_vdd_avg * 1e3
+
+  * 2. Clock Tree Power (VCLK + VCLK_D driving DFFs and dynamic gates)
+  let p_clk_inst  = -v(CLK) * i(VCLK)
+  let p_clkd_inst = -v(CLK_d) * i(VCLK_D)
+  meas tran p_clk_avg  AVG p_clk_inst  FROM=600p TO=4200p
+  meas tran p_clkd_avg AVG p_clkd_inst FROM=600p TO=4200p
+
+  let p_clk_mw   = p_clk_avg * 1e3
+  let p_clkd_mw  = p_clkd_avg * 1e3
+  let p_total_mw = p_vdd_mw + p_clk_mw + p_clkd_mw
+
+  * 3. Total Power-Delay Product (PDP = P_total * tpd,max)
+  let tpd_max = 392.77e-12
+  let pdp_fj  = (p_total_mw * 1e-3) * tpd_max * 1e15
+  set curplottitle=KPraneeth_2025102084_1.11
+    plot i(VDD)
+  print p_vdd_mw p_clk_mw p_clkd_mw p_total_mw pdp_fj
+.endc
