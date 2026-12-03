@@ -63,7 +63,6 @@ C38 a_9_n154# 0 0.32272f
 C39 a_1_n154# 0 0.46115f
 C40 w_n9_n123# 0 3.54622f
 
-* dff setup test
 .include TSMC_180nm.txt
 .param t_d=320ps
 

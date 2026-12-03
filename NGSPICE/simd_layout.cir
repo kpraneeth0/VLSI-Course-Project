@@ -1,22 +1,18 @@
-* Post-layout 8-bit SIMD CLA: Total Power & PDP Analysis (Tclk = 1200 ps)
 .include TSMC_180nm.txt
 .include simd.spice
 .param lambda=0.09u
 .global VDD GND
 
-* ---> CHANGE BETWEEN 0 (8-bit coupled) AND 1.8 (Dual 4-bit decoupled) <---
 .param mode_val=0
 
 VDD   VDD 0 1.8V
 VMODE SIMD_MODE 0 {mode_val}
 
-* Tclk = 1200 ps; CLK_d stays high for 880 ps (300p -> 1180p)
 VCLK   a_n174_14#  0 PULSE(0 1.8 0    10p 10p 990p  2000p)
 VCLK_D CLK_d       0 PULSE(0 1.8 300p 10p 10p 1680p 2000p)
 
 VB0    a_n156_n57# 0 PWL(0 0  1490p 0  1500p 1.8  5490p 1.8  5500p 0)
 
-* A[7:0] = 1111_1111 (all bits propagate)
 VA0 a_n26_n54#   0 DC 1.8V
 VA1 a_n25_54#    0 DC 1.8V
 VA2 a_n26_163#   0 DC 1.8V
@@ -26,8 +22,6 @@ VA5 a_357_690#   0 DC 1.8V
 VA6 a_357_584#   0 DC 1.8V
 VA7 a_365_484#   0 DC 1.8V
 
-* B0 switches 0 -> 1 at 1800p (latched at Edge 3 = 2405p)
-* (For Mode 1 with both 4-bit slices switching, also set VB4 to PWL(0 0 1790p 0 1800p 1.8))
 VB1 a_n164_43#   0 DC 0V
 VB2 a_n164_149#  0 DC 0V
 VB3 a_n152_259#  0 DC 0V
@@ -38,7 +32,6 @@ VB7 a_1385_408#  0 DC 0V
 
 VC0 a_84_n145#   0 DC 0V
 
-* Inverter loads on the registered Q output pins of the upper nibble
 .subckt INV_LOAD In Out vdd gnd
 Mp Out In vdd vdd CMOSP W={20*lambda} L={2*lambda} AS={100*lambda*lambda} PS={50*lambda} AD={100*lambda*lambda} PD={50*lambda}
 Mn Out In 0   0   CMOSN W={10*lambda} L={2*lambda} AS={50*lambda*lambda}  PS={30*lambda} AD={50*lambda*lambda}  PD={30*lambda}
@@ -54,12 +47,9 @@ XL_C8 a_1117_836#  C8o VDD GND INV_LOAD
 
 .control
   run
-
-  * 1. Logic & Output Supply Power (VDD) integrated over 2 full cycles (1200p to 3600p)
   meas tran i_vdd_avg AVG i(VDD) FROM=1200p TO=3600p
   let p_vdd_mw = -1.8 * i_vdd_avg * 1e3
 
-  * 2. Clock Tree & Mode Control Power (VCLK + VCLK_D + VMODE)
   let p_clk_inst  = -v(a_n174_14#) * i(VCLK)
   let p_clkd_inst = -v(CLK_d)      * i(VCLK_D)
   let p_mode_inst = -v(SIMD_MODE)  * i(VMODE)
@@ -72,14 +62,11 @@ XL_C8 a_1117_836#  C8o VDD GND INV_LOAD
   let p_mode_mw  = p_mode_avg * 1e3
   let p_total_mw = p_vdd_mw + p_clk_mw + p_clkd_mw + p_mode_mw
 
-  * 3. Worst-Case Delay & Power-Delay Product (PDP = P_total * tpd_max)
-  meas tran tpd_total_s7 TRIG v(B0c_uq0) VAL=0.9 FALL=1 TD=2500p TARG v(a_1327_535#) VAL=0.9 RISE=1 TD=2700p
   let pdp_vdd_fj   = (p_vdd_mw * 1e-3)   * tpd_total_s7 * 1e15
   let pdp_total_fj = (p_total_mw * 1e-3) * tpd_total_s7 * 1e15
 
   print p_vdd_mw p_clk_mw p_clkd_mw p_mode_mw p_total_mw tpd_total_s7 pdp_vdd_fj pdp_total_fj
 
-  * 4. Named & Stacked Signals for Clean Report Screenshot (Part-II Q3)
   set curplottitle=kpraneeth_2025102084_2_3
   let CLK      = v(a_n174_14#)
   let B0_in    = v(a_n156_n57#)  + 2.5

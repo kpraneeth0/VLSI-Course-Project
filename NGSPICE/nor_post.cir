@@ -1,11 +1,7 @@
-* Post-layout NOR2 max propagation delay (extracted from nor.ext)
 .include TSMC_180nm.txt
 .param cload=10f
 
-* Node map (from the extraction):
-*   VDD = a_7_27#   (well w_1_21# also tied to VDD)
-*   GND = a_7_3#
-*   Y = output, A = PMOS nearest VDD, B = PMOS nearest Y
+
 VDD  a_7_27#  0 1.8V
 VDDW w_1_21#  0 1.8V
 VGND a_7_3#   0 0

@@ -1,16 +1,14 @@
-* Post-layout 4-bit hybrid CLA: 3-Vector Critical Path & Transition Testbench (600 ps period)
 .include TSMC_180nm.txt
 .include cla_fixed.spice
 .param lambda=0.09u
 .param min_size=0.36u
 .global vdd
 
-VDD    VDD   0 1.8V
-VCLK   CLK   0 PULSE(0 1.8 0    10p 10p 290p 600p)
+VDD VDD 0 1.8V
+VCLK CLK 0 PULSE(0 1.8 0 10p 10p 290p 600p)
 VCLK_D CLK_d 0 PULSE(0 1.8 285p 10p 10p 295p 600p)
 
-* Hardcoded PWL inputs for 600ps period (1.5*600=900p, 2.5*600=1500p, 3.5*600=2100p, 4.5*600=2700p, 5.5*600=3300p)
-VA3_in A3_in 0 PWL(0 1.8  2090p 1.8 2100p 0  3290p 0 3300p 1.8)
+VA3_in A3_in 0 PWL(0 1.8 2090p 1.8 2100p 0  3290p 0 3300p 1.8)
 VA2_in A2_in 0 DC 1.8V
 VA1_in A1_in 0 DC 1.8V
 VA0_in A0_in 0 PWL(0 1.8  2690p 1.8 2700p 0  3290p 0 3300p 1.8)
@@ -18,9 +16,9 @@ VA0_in A0_in 0 PWL(0 1.8  2690p 1.8 2700p 0  3290p 0 3300p 1.8)
 VB3_in B3_in 0 DC 0V
 VB2_in B2_in 0 DC 0V
 VB1_in B1_in 0 DC 0V
-VB0_in B0_in 0 PWL(0 0    2690p 0   2700p 1.8)
+VB0_in B0_in 0 PWL(0 0 2690p 0 2700p 1.8)
 
-VC0_in C0_in 0 PWL(0 0  890p 0 900p 1.8  1490p 1.8 1500p 0  2090p 0 2100p 1.8  2690p 1.8 2700p 0)
+VC0_in C0_in 0 PWL(0 0 890p 0 900p 1.8  1490p 1.8 1500p 0  2090p 0 2100p 1.8  2690p 1.8 2700p 0)
 
 .subckt INV_LOAD In Out vdd gnd
 Mp Out In vdd vdd CMOSP W={20*lambda} L={2*lambda} AS={100*lambda*lambda} PS={50*lambda} AD={100*lambda*lambda} PD={50*lambda}

@@ -1,4 +1,3 @@
-* Post-layout 4-bit hybrid CLA: 3-Vector Critical Path & Transition Testbench (600 ps period)
 .include TSMC_180nm.txt
 .include cla_fixed.spice
 .param lambda=0.09u
@@ -9,7 +8,6 @@ VDD    VDD   0 1.8V
 VCLK   CLK   0 PULSE(0 1.8 0    10p 10p 290p 600p)
 VCLK_D CLK_d 0 PULSE(0 1.8 285p 10p 10p 295p 600p)
 
-* Hardcoded PWL inputs for 600ps period (1.5*600=900p, 2.5*600=1500p, 3.5*600=2100p, 4.5*600=2700p, 5.5*600=3300p)
 VA3_in A3_in 0 PWL(0 1.8  2090p 1.8 2100p 0  3290p 0 3300p 1.8)
 VA2_in A2_in 0 DC 1.8V
 VA1_in A1_in 0 DC 1.8V
@@ -27,7 +25,7 @@ Mp Out In vdd vdd CMOSP W={20*lambda} L={2*lambda} AS={100*lambda*lambda} PS={50
 Mn Out In 0 0 CMOSN W={10*lambda} L={2*lambda} AS={50*lambda*lambda} PS={30*lambda} AD={50*lambda*lambda} PD={30*lambda}
 .ends INV_LOAD
 
-* Layout pin aliases
+
 VMCLK CLK   a_n816_n123# 0
 VMA0  A0_in a_n668_n191# 0
 VMA1  A1_in a_n667_n83#  0
@@ -37,6 +35,7 @@ VMB0  B0_in a_n798_n194# 0
 VMB1  B1_in a_n806_n94#  0
 VMB2  B2_in a_n806_12#   0
 VMB3  B3_in a_n794_122#  0
+
 VMC0  C0_in a_n558_n282# 0
 
 VS0 YY0 a_n39_n361#  0
@@ -58,25 +57,24 @@ XL_S0 S0 S0o vdd 0 INV_LOAD
 .tran 1p 4500p
 
 .control
-  set curplottitle=KPraneeth_2025102084_PostLayout_600ps
   run
 
-  * Window 1 (w1 = 1140p -> Edge 3 @ 1200p): A=1111, B=0000, C0: 0->1 (Worst-case full ripple)
-  meas tran v1_tphl_S0 TRIG v(C0) VAL=0.9 TD=1140p RISE=1 TARG v(YY0) VAL=0.9 TD=1140p FALL=1
-  meas tran v1_tphl_S1 TRIG v(C0) VAL=0.9 TD=1140p RISE=1 TARG v(YY1) VAL=0.9 TD=1140p FALL=1
-  meas tran v1_tphl_S2 TRIG v(C0) VAL=0.9 TD=1140p RISE=1 TARG v(YY2) VAL=0.9 TD=1140p FALL=1
-  meas tran v1_tphl_S3 TRIG v(C0) VAL=0.9 TD=1140p RISE=1 TARG v(YY3) VAL=0.9 TD=1140p FALL=1
-  meas tran v1_tplh_C4 TRIG v(C0) VAL=0.9 TD=1140p RISE=1 TARG v(Y)   VAL=0.9 TD=1140p RISE=1
+  meas tran i_vdd_avg AVG i(VDD) FROM=600p TO=4200p
+  let p_vdd_mw = -1.8 * i_vdd_avg * 1e3
 
-  * Window 2 (w2 = 2340p -> Edge 5 @ 2400p): A=0111, B=0000, C0: 0->1 (Low-to-high Sum S3 transition)
-  meas tran v2_tplh_S3 TRIG v(C0) VAL=0.9 TD=2340p RISE=1 TARG v(YY3) VAL=0.9 TD=2340p RISE=1
 
-  * Window 3 (w3 = 3540p -> Edge 7 @ 3600p): A=1111, B=0001, C0=0 (G0-generate critical path)
-  meas tran v3_tphl_S3 TRIG v(A0) VAL=0.9 TD=3540p RISE=1 TARG v(YY3) VAL=0.9 TD=3540p FALL=1
-  meas tran v3_tplh_C4 TRIG v(A0) VAL=0.9 TD=3540p RISE=1 TARG v(Y)   VAL=0.9 TD=3540p RISE=1
+  let p_clk_inst  = -v(CLK) * i(VCLK)
+  let p_clkd_inst = -v(CLK_d) * i(VCLK_D)
+  meas tran p_clk_avg  AVG p_clk_inst  FROM=600p TO=4200p
+  meas tran p_clkd_avg AVG p_clkd_inst FROM=600p TO=4200p
 
-  print v1_tphl_S0 v1_tphl_S1 v1_tphl_S2 v1_tphl_S3 v1_tplh_C4 v2_tplh_S3 v3_tphl_S3 v3_tplh_C4
-  set curplottitle=KPraneeth_2025102084_1.8
-  plot v(CLK) v(S0)+2 v(S1)+4 v(S2)+6 v(S3)+8 v(C4)+10
+  let p_clk_mw   = p_clk_avg * 1e3
+  let p_clkd_mw  = p_clkd_avg * 1e3
+  let p_total_mw = p_vdd_mw + p_clk_mw + p_clkd_mw
+
+  let tpd_max = 392.77e-12
+  let pdp_fj  = (p_total_mw * 1e-3) * tpd_max * 1e15
+  set curplottitle=KPraneeth_2025102084_1.11
+    plot i(VDD)
+  print p_vdd_mw p_clk_mw p_clkd_mw p_total_mw pdp_fj
 .endc
-.end

@@ -1,11 +1,6 @@
-* Post-layout NAND2 max propagation delay (extracted from nand.ext)
 .include TSMC_180nm.txt
 .param cload=10f
 
-* Node map (from the extraction):
-*   VDD = a_n4_n5#   (well w_n10_n11# also tied to VDD)
-*   GND = a_17_n29#
-*   Y = output, A = NMOS nearest Y, B = NMOS nearest GND
 VDD  a_n4_n5#   0 1.8V
 VDDW w_n10_n11# 0 1.8V
 VGND a_17_n29#  0 0
@@ -42,8 +37,6 @@ C20 w_n10_n11# 0 1.66329f
 
 CL Y 0 {cload}
 
-* Input sequence (starts A=1, B=1, so Y=0):
-*  1n A falls | 2n A rises | 3n B falls | 4n B rises | 5n both fall | 6n both rise
 VA A  0 PWL(0 1.8 1n 1.8 1.01n 0 2n 0 2.01n 1.8 5n 1.8 5.01n 0 6n 0 6.01n 1.8 8n 1.8)
 VB B 0 PWL(0 1.8 3n 1.8 3.01n 0 4n 0 4.01n 1.8 5n 1.8 5.01n 0 6n 0 6.01n 1.8 8n 1.8)
 
