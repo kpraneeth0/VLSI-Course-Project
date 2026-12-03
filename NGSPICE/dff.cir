@@ -1,0 +1,82 @@
+*D Flip Flop with Standard Load Inverter (20*lambda / 10*lambda)
+.include TSMC_180nm.txt
+.param lambda=0.09u
+.param min_size=0.24u
+.param width_N1={2*min_size}
+.param width_P1={4*min_size}
+.param width_P={2*min_size}
+.param width_N={min_size}
+.global vdd 
+
+VDD vdd 0 1.8V
+
+* CLK rises at 405p (edge 1) and 1205p (edge 2)
+VCLK CLK 0 PULSE(0 1.8V 400p 10p 10p 390p 800p)
+
+* D rises at 105p (well before 405p) and falls at 815p (well before 1205p)
+VD D 0 PULSE(0 1.8V 100p 10p 10p 700p 1600p)
+
+* Stage 1
+M1 D1 D vdd vdd CMOSP W={width_P1} L={2*lambda} AS={5*width_P1*lambda} PS={10*lambda+2*width_P1}
++ AD={5*width_P1*lambda} PD={10*lambda+2*width_P1}
+
+M2 A CLK D1 vdd CMOSP W={width_P1} L={2*lambda} AS={5*width_P1*lambda} PS={10*lambda+2*width_P1}
++ AD={5*width_P1*lambda} PD={10*lambda+2*width_P1}
+
+M3 A D 0 0 CMOSN W={width_N} L={2*lambda} AS={5*width_N*lambda} PS={10*lambda+2*width_N}
++ AD={5*width_N*lambda} PD={10*lambda+2*width_N}
+
+* Stage 2
+M4 B CLK vdd vdd CMOSP W={width_P} L={2*lambda} AS={5*width_P*lambda} PS={10*lambda+2*width_P}
++ AD={5*width_P*lambda} PD={10*lambda+2*width_P}
+
+M5 B A D2 0 CMOSN W={width_N1} L={2*lambda} AS={5*width_N1*lambda} PS={10*lambda+2*width_N1}
++ AD={5*width_N1*lambda} PD={10*lambda+2*width_N1}
+
+M6 D2 CLK 0 0 CMOSN W={width_N1} L={2*lambda} AS={5*width_N1*lambda} PS={10*lambda+2*width_N1}
++ AD={5*width_N1*lambda} PD={10*lambda+2*width_N1}
+
+* Stage 3
+M7 Qc B vdd vdd CMOSP W={width_P} L={2*lambda} AS={5*width_P*lambda} PS={10*lambda+2*width_P}
++ AD={5*width_P*lambda} PD={10*lambda+2*width_P}
+
+M8 Qc CLK D3 0 CMOSN W={width_N1} L={2*lambda} AS={5*width_N1*lambda} PS={10*lambda+2*width_N1}
++ AD={5*width_N1*lambda} PD={10*lambda+2*width_N1}
+
+M9 D3 B 0 0 CMOSN W={width_N1} L={2*lambda} AS={5*width_N1*lambda} PS={10*lambda+2*width_N1}
++ AD={5*width_N1*lambda} PD={10*lambda+2*width_N1}
+
+* Stage 4 (Output Inverter)
+M10 Q Qc vdd vdd CMOSP W={width_P} L={2*lambda} AS={5*width_P*lambda} PS={10*lambda+2*width_P}
++ AD={5*width_P*lambda} PD={10*lambda+2*width_P}
+
+M11 Q Qc 0 0 CMOSN W={width_N} L={2*lambda} AS={5*width_N*lambda} PS={10*lambda+2*width_N}
++ AD={5*width_N*lambda} PD={10*lambda+2*width_N}
+
+* Standard Output Load Inverter (Wp/Wn = 20*lambda / 10*lambda)
+M12 Qo Q vdd vdd CMOSP W={20*lambda} L={2*lambda} AS={5*(20*lambda)*lambda} PS={10*lambda+2*(20*lambda)}
++ AD={5*(20*lambda)*lambda} PD={10*lambda+2*(20*lambda)}
+
+M13 Qo Q 0 0 CMOSN W={10*lambda} L={2*lambda} AS={5*(10*lambda)*lambda} PS={10*lambda+2*(10*lambda)}
++ AD={5*(10*lambda)*lambda} PD={10*lambda+2*(10*lambda)}
+
+.ic v(Q)=0V v(Qc)=1.8V
+.tran 1p 1600p
+
+.control
+  set curplottitle=KPraneeth_2025102084_Q4_tcq
+  run
+
+  meas tran tc2q_lh trig v(CLK) val=0.9 rise=1 targ v(Q) val=0.9 rise=1
+  meas tran tc2q_hl trig v(CLK) val=0.9 rise=2 targ v(Q) val=0.9 fall=1
+
+  if tc2q_lh > tc2q_hl
+    let tc2q_max = tc2q_lh
+  else
+    let tc2q_max = tc2q_hl
+  end
+
+  print tc2q_lh tc2q_hl tc2q_max
+  plot v(CLK) v(D)+2 v(Q)+4
+.endc
+.end

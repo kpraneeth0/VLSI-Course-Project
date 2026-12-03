@@ -1,0 +1,81 @@
+* Post-layout NAND2 max propagation delay (extracted from nand.ext)
+.include TSMC_180nm.txt
+.param cload=10f
+
+* Node map (from the extraction):
+*   VDD = a_n4_n5#   (well w_n10_n11# also tied to VDD)
+*   GND = a_17_n29#
+*   Y = output, A = NMOS nearest Y, B = NMOS nearest GND
+VDD  a_n4_n5#   0 1.8V
+VDDW w_n10_n11# 0 1.8V
+VGND a_17_n29#  0 0
+
+M1000 a_n4_n5# B Y w_n10_n11# CMOSP w=2.16u l=0.18u
++  ad=0.972p pd=5.22u as=1.1664p ps=3.24u
+M1001 Y A a_n4_n5# w_n10_n11# CMOSP w=2.16u l=0.18u
++  ad=1.1664p pd=3.24u as=0.972p ps=5.22u
+M1002 a_3_n29# A Y Gnd CMOSN w=1.08u l=0.18u
++  ad=0.5832p pd=2.16u as=0.486p ps=3.06u
+M1003 a_17_n29# B a_3_n29# Gnd CMOSN w=1.08u l=0.18u
++  ad=0.486p pd=3.06u as=0.5832p ps=2.16u
+C0 a_17_n29# B 0
+C1 Y w_n10_n11# 0.00764f
+C2 Y a_3_n29# 0
+C3 B w_n10_n11# 0.0188f
+C4 B a_3_n29# 0
+C5 A a_n4_n5# 0.00343f
+C6 Y B 0.00387f
+C7 a_n4_n5# w_n10_n11# 0.03393f
+C8 a_n4_n5# Y 0.18422f
+C9 a_17_n29# w_n10_n11# 0
+C10 a_17_n29# a_3_n29# 0
+C11 A w_n10_n11# 0.0188f
+C12 A a_3_n29# 0
+C13 a_n4_n5# B 0.00343f
+C14 A Y 0.01077f
+C15 a_17_n29# 0 0.03165f
+C16 Y 0 0.08403f
+C17 a_n4_n5# 0 0.10779f
+C18 B 0 0.16482f
+C19 A 0 0.16482f
+C20 w_n10_n11# 0 1.66329f
+
+CL Y 0 {cload}
+
+* Input sequence (starts A=1, B=1, so Y=0):
+*  1n A falls | 2n A rises | 3n B falls | 4n B rises | 5n both fall | 6n both rise
+VA A  0 PWL(0 1.8 1n 1.8 1.01n 0 2n 0 2.01n 1.8 5n 1.8 5.01n 0 6n 0 6.01n 1.8 8n 1.8)
+VB B 0 PWL(0 1.8 3n 1.8 3.01n 0 4n 0 4.01n 1.8 5n 1.8 5.01n 0 6n 0 6.01n 1.8 8n 1.8)
+
+.tran 1p 8n
+.control
+run
+meas tran tp_LH_A  TRIG v(A)  VAL=0.9 FALL=1 TARG v(Y) VAL=0.9 RISE=1
+meas tran tp_HL_A  TRIG v(A)  VAL=0.9 RISE=1 TARG v(Y) VAL=0.9 FALL=1
+meas tran tp_LH_B  TRIG v(B) VAL=0.9 FALL=1 TARG v(Y) VAL=0.9 RISE=2
+meas tran tp_HL_B  TRIG v(B) VAL=0.9 RISE=1 TARG v(Y) VAL=0.9 FALL=2
+meas tran tp_LH_AB TRIG v(A)  VAL=0.9 FALL=2 TARG v(Y) VAL=0.9 RISE=3
+meas tran tp_HL_AB TRIG v(A)  VAL=0.9 RISE=2 TARG v(Y) VAL=0.9 FALL=3
+
+let tmax = tp_LH_A
+if tp_HL_A > tmax
+  let tmax = tp_HL_A
+end
+if tp_LH_B > tmax
+  let tmax = tp_LH_B
+end
+if tp_HL_B > tmax
+  let tmax = tp_HL_B
+end
+if tp_LH_AB > tmax
+  let tmax = tp_LH_AB
+end
+if tp_HL_AB > tmax
+  let tmax = tp_HL_AB
+end
+echo "max propagation delay (s):"
+print tmax
+set curplottitle=KPraneeth_2025102084_1.3
+plot v(A) v(B) v(Y)
+.endc
+.end

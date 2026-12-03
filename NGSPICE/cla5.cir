@@ -1,0 +1,325 @@
+*Carry 4 (Matched to cla_fixed.ext) - Hardcoded Timing, Critical Path & Power
+.include TSMC_180nm.txt
+.param lambda=0.09u
+.param min_size=0.36u
+.param width_Pi={8*lambda}
+.param width_Ni={4*lambda}
+.param width_Pi2={16*lambda}
+.param width_Ni2={4*lambda}
+.param width_N={28*lambda}
+.param width_N1={20*lambda}
+.param width_N2={20*lambda}
+.param width_N3={8*lambda}
+.param width_N4={4*lambda}
+.param width_N5={32*lambda}
+.param width_N6={8*lambda}
+.param width_N7={11*lambda}
+.param width_N8={28*lambda}
+.param width_N9={16*lambda}
+.param width_N10={12*lambda}
+.param width_N11={20*lambda}
+.param width_N12={28*lambda}
+.param width_N13={28*lambda}
+.param width_P={4*min_size}
+.param width_P1={min_size}
+.param width_P2={2*min_size}
+.param width_P3={20*lambda}
+.global vdd
+
+VDD vdd 0 1.8V
+
+VCLK   CLK   0 PULSE(0 1.8 0    10p 10p 290p 600p)
+VCLK_D CLK_d 0 PULSE(0 1.8 220p 10p 10p 360p 600p)
+
+VA3_in A3_in 0 PWL(0 1.8 2090p 1.8 2100p 0 3290p 0 3300p 1.8)
+VA2_in A2_in 0 DC 1.8V
+VA1_in A1_in 0 DC 1.8V
+VA0_in A0_in 0 PWL(0 1.8 2690p 1.8 2700p 0 3290p 0 3300p 1.8)
+
+VB3_in B3_in 0 DC 0V
+VB2_in B2_in 0 DC 0V
+VB1_in B1_in 0 DC 0V
+VB0_in B0_in 0 PWL(0 0 2690p 0 2700p 1.8)
+
+VC0_in C0_in 0 PWL(0 0 890p 0 900p 1.8 1490p 1.8 1500p 0 2090p 0 2100p 1.8 2690p 1.8 2700p 0)
+
+*NAND gate
+.subckt NAND2 A B Y vdd gnd width_P={2*min_size} width_N={2*min_size} 
+M1 Y A vdd vdd CMOSP W={width_P} L={2*lambda} AS={5*width_P*lambda} PS={10*lambda+2*width_P}
++ AD={5*width_P*lambda} PD={10*lambda+2*width_P}
+
+M2 Y B vdd vdd CMOSP W={width_P} L={2*lambda} AS={5*width_P*lambda} PS={10*lambda+2*width_P}
++ AD={5*width_P*lambda} PD={10*lambda+2*width_P}
+
+M3 Y A X 0 CMOSN W={width_N} L={2*lambda} AS={5*width_N*lambda} PS={10*lambda+2*width_N}
++ AD={5*width_N*lambda} PD={10*lambda+2*width_N}
+
+M4 X B 0 0 CMOSN W={width_N} L={2*lambda} AS={5*width_N*lambda} PS={10*lambda+2*width_N}
++ AD={5*width_N*lambda} PD={10*lambda+2*width_N}
+.ends NAND2
+
+*NOR gate
+.subckt NOR2 A B Y vdd gnd width_P={4*min_size} width_N={min_size}
+M1 X A vdd vdd CMOSP W={width_P} L={2*lambda} AS={5*width_P*lambda} PS={10*lambda+2*width_P}
++ AD={5*width_P*lambda} PD={10*lambda+2*width_P}
+
+M2 Y B X vdd CMOSP W={width_P} L={2*lambda} AS={5*width_P*lambda} PS={10*lambda+2*width_P}
++ AD={5*width_P*lambda} PD={10*lambda+2*width_P}
+
+M3 Y A 0 0 CMOSN W={width_N} L={2*lambda} AS={5*width_N*lambda} PS={10*lambda+2*width_N}
++ AD={5*width_N*lambda} PD={10*lambda+2*width_N}
+
+M4 Y B 0 0 CMOSN W={width_N} L={2*lambda} AS={5*width_N*lambda} PS={10*lambda+2*width_N}
++ AD={5*width_N*lambda} PD={10*lambda+2*width_N}
+.ends NOR2
+
+*6T XOR (used for P0..P3 generation)
+.subckt XOR6T A B Ac Bc Y vdd gnd width_P={2*min_size} width_N={min_size}
+M1 Bn B vdd vdd CMOSP W={width_P} L={2*lambda} AS={5*width_P*lambda} PS={10*lambda+2*width_P}
++ AD={5*width_P*lambda} PD={10*lambda+2*width_P}
+
+M2 Bn B 0 0 CMOSN W={2*min_size} L={2*lambda} AS={5*(2*min_size)*lambda} PS={10*lambda+2*(2*min_size)}
++ AD={5*(2*min_size)*lambda} PD={10*lambda+2*(2*min_size)}
+
+M3 Y A Bn 0 CMOSN W={width_N} L={2*lambda} AS={5*width_N*lambda} PS={10*lambda+2*width_N}
++ AD={5*width_N*lambda} PD={10*lambda+2*width_N}
+
+M4 Y Ac Bn vdd CMOSP W={width_P} L={2*lambda} AS={5*width_P*lambda} PS={10*lambda+2*width_P}
++ AD={5*width_P*lambda} PD={10*lambda+2*width_P}
+
+M5 Y Ac B 0 CMOSN W={width_N} L={2*lambda} AS={5*width_N*lambda} PS={10*lambda+2*width_N}
++ AD={5*width_N*lambda} PD={10*lambda+2*width_N}
+
+M6 Y A B vdd CMOSP W={width_P} L={2*lambda} AS={5*width_P*lambda} PS={10*lambda+2*width_P}
++ AD={5*width_P*lambda} PD={10*lambda+2*width_P}
+.ends XOR6T
+
+*4T Transmission-Gate XOR (S, Sc = select gates; D, Dc = complementary data inputs)
+.subckt XOR4T S Sc D Dc Y vdd gnd width_P={6*min_size} width_N={3*min_size}
+M1 Y S  Dc 0   CMOSN W={width_N} L={2*lambda} AS={5*width_N*lambda} PS={10*lambda+2*width_N}
++ AD={5*width_N*lambda} PD={10*lambda+2*width_N}
+
+M2 Y Sc Dc vdd CMOSP W={width_P} L={2*lambda} AS={5*width_P*lambda} PS={10*lambda+2*width_P}
++ AD={5*width_P*lambda} PD={10*lambda+2*width_P}
+
+M3 Y Sc D  0   CMOSN W={width_N} L={2*lambda} AS={5*width_N*lambda} PS={10*lambda+2*width_N}
++ AD={5*width_N*lambda} PD={10*lambda+2*width_N}
+
+M4 Y S  D  vdd CMOSP W={width_P} L={2*lambda} AS={5*width_P*lambda} PS={10*lambda+2*width_P}
++ AD={5*width_P*lambda} PD={10*lambda+2*width_P}
+.ends XOR4T
+
+*Flip Flop (Matched to cla_fixed.ext)
+.SUBCKT TSPC_DFF D CLK Q Qc vdd gnd width_N=0.72u width_P=2.16u width_N1=1.44u width_P1=2.16u width_N2=1.44u
+M1 D1 D vdd vdd CMOSP W={width_P1} L={2*lambda} AS={5*width_P1*lambda} PS={10*lambda+2*width_P1}
++ AD={5*width_P1*lambda} PD={10*lambda+2*width_P1}
+
+M2 A CLK D1 vdd CMOSP W={width_P1} L={2*lambda} AS={5*width_P1*lambda} PS={10*lambda+2*width_P1}
++ AD={5*width_P1*lambda} PD={10*lambda+2*width_P1}
+
+M3 A D gnd gnd CMOSN W={width_N} L={2*lambda} AS={5*width_N*lambda} PS={10*lambda+2*width_N}
++ AD={5*width_N*lambda} PD={10*lambda+2*width_N}
+
+M4 B CLK vdd vdd CMOSP W={width_P} L={2*lambda} AS={5*width_P*lambda} PS={10*lambda+2*width_P}
++ AD={5*width_P*lambda} PD={10*lambda+2*width_P}
+
+M5 B A D2 gnd CMOSN W={width_N1} L={2*lambda} AS={5*width_N1*lambda} PS={10*lambda+2*width_N1}
++ AD={5*width_N1*lambda} PD={10*lambda+2*width_N1}
+
+M6 D2 CLK gnd gnd CMOSN W={width_N1} L={2*lambda} AS={5*width_N1*lambda} PS={10*lambda+2*width_N1}
++ AD={5*width_N1*lambda} PD={10*lambda+2*width_N1}
+
+M7 Qc B vdd vdd CMOSP W={width_P} L={2*lambda} AS={5*width_P*lambda} PS={10*lambda+2*width_P}
++ AD={5*width_P*lambda} PD={10*lambda+2*width_P}
+
+M8 Qc CLK D3 gnd CMOSN W={width_N2} L={2*lambda} AS={5*width_N2*lambda} PS={10*lambda+2*width_N2}
++ AD={5*width_N2*lambda} PD={10*lambda+2*width_N2}
+
+M9 D3 B gnd gnd CMOSN W={width_N2} L={2*lambda} AS={5*width_N2*lambda} PS={10*lambda+2*width_N2}
++ AD={5*width_N2*lambda} PD={10*lambda+2*width_N2}
+
+M10 Q Qc vdd vdd CMOSP W={width_P} L={2*lambda} AS={5*width_P*lambda} PS={10*lambda+2*width_P}
++ AD={5*width_P*lambda} PD={10*lambda+2*width_P}
+
+M11 Q Qc gnd gnd CMOSN W={width_N} L={2*lambda} AS={5*width_N*lambda} PS={10*lambda+2*width_N}
++ AD={5*width_N*lambda} PD={10*lambda+2*width_N}
+.ENDS TSPC_DFF
+
+*Propagate, Complementary Propagate, and Generate
+X1 A0c B0c T0 vdd 0 NAND2 width_P={6*min_size} width_N={6*min_size}
+X2 A1c B1c T1 vdd 0 NAND2 width_P={6*min_size} width_N={3*min_size}
+X3 A2c B2c T2 vdd 0 NAND2 width_P={6*min_size} width_N={3*min_size}
+X4 A3c B3c T3 vdd 0 NAND2 width_P={6*min_size} width_N={3*min_size}
+
+X30 A0c B0c A0 0 P0 vdd 0 XOR6T width_P={6*min_size} width_N={3*min_size}
+X31 A1c B1c A1 0 P1 vdd 0 XOR6T width_P={6*min_size} width_N={3*min_size}
+X32 A2c B2c A2 0 P2 vdd 0 XOR6T width_P={6*min_size} width_N={3*min_size}
+X37 A3c B3c A3 0 P3 vdd 0 XOR6T width_P={6*min_size} width_N={3*min_size}
+
+*P0c..P3c inverters (6*min_size / 3*min_size as in cla_fixed.ext)
+Mp0n P0c P0 0 0 CMOSN W={3*min_size} L={2*lambda} AS={5*(3*min_size)*lambda} PS={10*lambda+2*(3*min_size)} AD={5*(3*min_size)*lambda} PD={10*lambda+2*(3*min_size)}
+Mp0p P0c P0 vdd vdd CMOSP W={6*min_size} L={2*lambda} AS={5*(6*min_size)*lambda} PS={10*lambda+2*(6*min_size)} AD={5*(6*min_size)*lambda} PD={10*lambda+2*(6*min_size)}
+
+Mp1n P1c P1 0 0 CMOSN W={3*min_size} L={2*lambda} AS={5*(3*min_size)*lambda} PS={10*lambda+2*(3*min_size)} AD={5*(3*min_size)*lambda} PD={10*lambda+2*(3*min_size)}
+Mp1p P1c P1 vdd vdd CMOSP W={6*min_size} L={2*lambda} AS={5*(6*min_size)*lambda} PS={10*lambda+2*(6*min_size)} AD={5*(6*min_size)*lambda} PD={10*lambda+2*(6*min_size)}
+
+Mp2n P2c P2 0 0 CMOSN W={3*min_size} L={2*lambda} AS={5*(3*min_size)*lambda} PS={10*lambda+2*(3*min_size)} AD={5*(3*min_size)*lambda} PD={10*lambda+2*(3*min_size)}
+Mp2p P2c P2 vdd vdd CMOSP W={6*min_size} L={2*lambda} AS={5*(6*min_size)*lambda} PS={10*lambda+2*(6*min_size)} AD={5*(6*min_size)*lambda} PD={10*lambda+2*(6*min_size)}
+
+Mp3n P3c P3 0 0 CMOSN W={3*min_size} L={2*lambda} AS={5*(3*min_size)*lambda} PS={10*lambda+2*(3*min_size)} AD={5*(3*min_size)*lambda} PD={10*lambda+2*(3*min_size)}
+Mp3p P3c P3 vdd vdd CMOSP W={6*min_size} L={2*lambda} AS={5*(6*min_size)*lambda} PS={10*lambda+2*(6*min_size)} AD={5*(6*min_size)*lambda} PD={10*lambda+2*(6*min_size)}
+
+X5 A0c B0c G0 vdd 0 NOR2 width_P={7*min_size} width_N={3*min_size}
+X6 A1c B1c G1 vdd 0 NOR2 width_P={6*min_size} width_N={3*min_size}
+X7 A2c B2c G2 vdd 0 NOR2 width_P={6*min_size} width_N={3*min_size}
+X8 A3c B3c G3 vdd 0 NOR2 width_P={6*min_size} width_N={3*min_size}
+
+*Circuit for C4
+M1 X CLK_d vdd vdd CMOSP W={width_P3} L={2*lambda} AS={5*width_P3*lambda} PS={10*lambda+2*width_P3} AD={5*width_P3*lambda} PD={10*lambda+2*width_P3}
+M2 Y1 CLK_d vdd vdd CMOSP W={width_P1} L={2*lambda} AS={5*width_P1*lambda} PS={10*lambda+2*width_P1} AD={5*width_P1*lambda} PD={10*lambda+2*width_P1}
+M3 Y2 CLK_d vdd vdd CMOSP W={width_P1} L={2*lambda} AS={5*width_P1*lambda} PS={10*lambda+2*width_P1} AD={5*width_P1*lambda} PD={10*lambda+2*width_P1}
+M4 Y3 CLK_d vdd vdd CMOSP W={width_P1} L={2*lambda} AS={5*width_P1*lambda} PS={10*lambda+2*width_P1} AD={5*width_P1*lambda} PD={10*lambda+2*width_P1}
+M5 Y4 CLK_d vdd vdd CMOSP W={width_P1} L={2*lambda} AS={5*width_P1*lambda} PS={10*lambda+2*width_P1} AD={5*width_P1*lambda} PD={10*lambda+2*width_P1}
+M6 X Y vdd vdd CMOSP W={width_P1} L={4*lambda} AS={20*width_P1*lambda} PS={40*lambda+2*width_P1} AD={20*width_P1*lambda} PD={40*lambda+2*width_P1}
+
+M7 X C0 Y1 0 CMOSN W={width_N} L={2*lambda} AS={5*width_N*lambda} PS={10*lambda+2*width_N} AD={5*width_N*lambda} PD={10*lambda+2*width_N}
+M8 X G0 Y2 0 CMOSN W={width_N1} L={2*lambda} AS={5*width_N1*lambda} PS={10*lambda+2*width_N1} AD={5*width_N1*lambda} PD={10*lambda+2*width_N1}
+M9 X G1 Y3 0 CMOSN W={width_N2} L={2*lambda} AS={5*width_N2*lambda} PS={10*lambda+2*width_N2} AD={5*width_N2*lambda} PD={10*lambda+2*width_N2}
+M10 X G2 Y4 0 CMOSN W={width_N3} L={2*lambda} AS={5*width_N3*lambda} PS={10*lambda+2*width_N3} AD={5*width_N3*lambda} PD={10*lambda+2*width_N3}
+M11 X G3 VGND 0 CMOSN W={20*lambda} L={2*lambda} AS={5*(20*lambda)*lambda} PS={10*lambda+2*(20*lambda)} AD={5*(20*lambda)*lambda} PD={10*lambda+2*(20*lambda)}
+M12 Y1 T0 Y2 0 CMOSN W={width_N} L={2*lambda} AS={5*width_N*lambda} PS={10*lambda+2*width_N} AD={5*width_N*lambda} PD={10*lambda+2*width_N}
+M13 Y2 T1 Y3 0 CMOSN W={width_N} L={2*lambda} AS={5*width_N*lambda} PS={10*lambda+2*width_N} AD={5*width_N*lambda} PD={10*lambda+2*width_N}
+M14 Y3 T2 Y4 0 CMOSN W={width_N13} L={2*lambda} AS={5*width_N13*lambda} PS={10*lambda+2*width_N13} AD={5*width_N13*lambda} PD={10*lambda+2*width_N13}
+M15 Y4 T3 VGND 0 CMOSN W={width_N12} L={2*lambda} AS={5*width_N12*lambda} PS={10*lambda+2*width_N12} AD={5*width_N12*lambda} PD={10*lambda+2*width_N12}
+M16 VGND CLK_d 0 0 CMOSN W={44*lambda} L={2*lambda} AS={5*(44*lambda)*lambda} PS={10*lambda+2*(44*lambda)} AD={5*(44*lambda)*lambda} PD={10*lambda+2*(44*lambda)}
+
+M17 Y X 0 0 CMOSN W={width_Ni2} L={2*lambda} AS={5*width_Ni2*lambda} PS={10*lambda+2*width_Ni2} AD={5*width_Ni2*lambda} PD={10*lambda+2*width_Ni2}
+M18 Y X vdd vdd CMOSP W={24*lambda} L={2*lambda} AS={5*(24*lambda)*lambda} PS={10*lambda+2*(24*lambda)} AD={5*(24*lambda)*lambda} PD={10*lambda+2*(24*lambda)}
+
+*Flip Flops
+X9 C0_in CLK C0 C0c vdd 0 TSPC_DFF width_N={2*min_size} width_P={6*min_size} width_N1={4*min_size} width_P1={6*min_size} width_N2={4*min_size}
+X10 Y CLK C4 C4c vdd 0 TSPC_DFF width_N={2*min_size} width_P={6*min_size} width_N1={4*min_size} width_P1={4*min_size} width_N2={2*min_size}
+X11 A3_in CLK A3 A3c vdd 0 TSPC_DFF width_N={2*min_size} width_P={6*min_size} width_N1={4*min_size} width_P1={6*min_size} width_N2={4*min_size}
+X12 A2_in CLK A2 A2c vdd 0 TSPC_DFF width_N={2*min_size} width_P={6*min_size} width_N1={4*min_size} width_P1={6*min_size} width_N2={4*min_size}
+X13 A1_in CLK A1 A1c vdd 0 TSPC_DFF width_N={2*min_size} width_P={6*min_size} width_N1={4*min_size} width_P1={6*min_size} width_N2={4*min_size}
+X14 A0_in CLK A0 A0c vdd 0 TSPC_DFF width_N={2*min_size} width_P={6*min_size} width_N1={4*min_size} width_P1={6*min_size} width_N2={4*min_size}
+X15 B3_in CLK B3 B3c vdd 0 TSPC_DFF width_N={2*min_size} width_P={6*min_size} width_N1={4*min_size} width_P1={6*min_size} width_N2={4*min_size}
+X16 B2_in CLK B2 B2c vdd 0 TSPC_DFF width_N={2*min_size} width_P={6*min_size} width_N1={4*min_size} width_P1={6*min_size} width_N2={4*min_size}
+X17 B1_in CLK B1 B1c vdd 0 TSPC_DFF width_N={2*min_size} width_P={6*min_size} width_N1={4*min_size} width_P1={6*min_size} width_N2={4*min_size}
+X18 B0_in CLK B0 B0c vdd 0 TSPC_DFF width_N={2*min_size} width_P={6*min_size} width_N1={4*min_size} width_P1={6*min_size} width_N2={4*min_size}
+
+*Circuit for C3 and S3 (P3, P3c on select gates; C3, C3c on data)
+M19 X2 CLK_d vdd vdd CMOSP W={width_P3} L={2*lambda} AS={5*width_P3*lambda} PS={10*lambda+2*width_P3} AD={5*width_P3*lambda} PD={10*lambda+2*width_P3}
+M20 Y21 CLK_d vdd vdd CMOSP W={width_P1} L={2*lambda} AS={5*width_P1*lambda} PS={10*lambda+2*width_P1} AD={5*width_P1*lambda} PD={10*lambda+2*width_P1}
+M21 Y22 CLK_d vdd vdd CMOSP W={width_P1} L={2*lambda} AS={5*width_P1*lambda} PS={10*lambda+2*width_P1} AD={5*width_P1*lambda} PD={10*lambda+2*width_P1}
+M22 Y23 CLK_d vdd vdd CMOSP W={width_P1} L={2*lambda} AS={5*width_P1*lambda} PS={10*lambda+2*width_P1} AD={5*width_P1*lambda} PD={10*lambda+2*width_P1}
+M23 X2 C3 vdd vdd CMOSP W={width_P1} L={4*lambda} AS={5*width_P1*lambda} PS={10*lambda+2*width_P1} AD={5*width_P1*lambda} PD={10*lambda+2*width_P1}
+
+M25 X2 C0 Y21 0 CMOSN W={width_N5} L={2*lambda} AS={5*width_N5*lambda} PS={10*lambda+2*width_N5} AD={5*width_N5*lambda} PD={10*lambda+2*width_N5}
+M26 X2 G0 Y22 0 CMOSN W={width_N7} L={2*lambda} AS={5*width_N7*lambda} PS={10*lambda+2*width_N7} AD={5*width_N7*lambda} PD={10*lambda+2*width_N7}
+M27 X2 G1 Y23 0 CMOSN W={width_N6} L={2*lambda} AS={5*width_N6*lambda} PS={10*lambda+2*width_N6} AD={5*width_N6*lambda} PD={10*lambda+2*width_N6}
+M28 X2 G2 VGND_C3 0 CMOSN W={4*width_N4} L={2*lambda} AS={20*width_N4*lambda} PS={10*lambda+8*width_N4} AD={20*width_N4*lambda} PD={10*lambda+8*width_N4}  
+M29 Y21 T0 Y22 0 CMOSN W={width_N5} L={2*lambda} AS={5*width_N5*lambda} PS={10*lambda+2*width_N5} AD={5*width_N5*lambda} PD={10*lambda+2*width_N5}
+M30 Y22 T1 Y23 0 CMOSN W={width_N5} L={2*lambda} AS={5*width_N5*lambda} PS={10*lambda+2*width_N5} AD={5*width_N5*lambda} PD={10*lambda+2*width_N5}
+M31 Y23 T2 VGND_C3 0 CMOSN W={width_N5} L={2*lambda} AS={5*width_N5*lambda} PS={10*lambda+2*width_N5} AD={5*width_N5*lambda} PD={10*lambda+2*width_N5}
+M32 VGND_C3 CLK_d 0 0 CMOSN W={40*lambda} L={2*lambda} AS={5*(40*lambda)*lambda} PS={10*lambda+2*(40*lambda)} AD={5*(40*lambda)*lambda} PD={10*lambda+2*(40*lambda)}
+
+M33 C3  X2 0   0   CMOSN W={3*min_size} L={2*lambda} AS={5*(3*min_size)*lambda} PS={10*lambda+2*(3*min_size)} AD={5*(3*min_size)*lambda} PD={10*lambda+2*(3*min_size)}
+M34 C3  X2 vdd vdd CMOSP W={6*min_size} L={2*lambda} AS={5*(6*min_size)*lambda} PS={10*lambda+2*(6*min_size)} AD={5*(6*min_size)*lambda} PD={10*lambda+2*(6*min_size)}
+M35 C3c C3 0   0   CMOSN W={3*min_size} L={2*lambda} AS={5*(3*min_size)*lambda} PS={10*lambda+2*(3*min_size)} AD={5*(3*min_size)*lambda} PD={10*lambda+2*(3*min_size)}
+M36 C3c C3 vdd vdd CMOSP W={6*min_size} L={2*lambda} AS={5*(6*min_size)*lambda} PS={10*lambda+2*(6*min_size)} AD={5*(6*min_size)*lambda} PD={10*lambda+2*(6*min_size)}
+
+X19 P3 P3c C3 C3c S3_in vdd 0 XOR4T width_P={6*min_size} width_N={3*min_size}
+X20 S3_in CLK S3 S3c vdd 0 TSPC_DFF width_N={2*min_size} width_P={6*min_size} width_N1={4*min_size} width_P1={4*min_size} width_N2={2*min_size}
+
+*Circuit for C2 and S2 (C2, C2c on select gates; P2, P2c on data)
+M39 X3 CLK_d vdd vdd CMOSP W={width_P2} L={2*lambda} AS={5*width_P2*lambda} PS={10*lambda+2*width_P2} AD={5*width_P2*lambda} PD={10*lambda+2*width_P2}
+M40 Y31 CLK_d vdd vdd CMOSP W={width_P1} L={2*lambda} AS={5*width_P1*lambda} PS={10*lambda+2*width_P1} AD={5*width_P1*lambda} PD={10*lambda+2*width_P1}
+M41 Y32 CLK_d vdd vdd CMOSP W={width_P1} L={2*lambda} AS={5*width_P1*lambda} PS={10*lambda+2*width_P1} AD={5*width_P1*lambda} PD={10*lambda+2*width_P1}
+M42 X3 C2 vdd vdd CMOSP W={width_P1} L={4*lambda} AS={5*width_P1*lambda} PS={10*lambda+2*width_P1} AD={5*width_P1*lambda} PD={10*lambda+2*width_P1}
+
+M43 X3 C0 Y31 0 CMOSN W={width_N8} L={2*lambda} AS={5*width_N8*lambda} PS={10*lambda+2*width_N8} AD={5*width_N8*lambda} PD={10*lambda+2*width_N8}
+M44 X3 G0 Y32 0 CMOSN W={width_N9} L={2*lambda} AS={5*width_N9*lambda} PS={10*lambda+2*width_N9} AD={5*width_N9*lambda} PD={10*lambda+2*width_N9}
+M45 X3 G1 VGND_C2 0 CMOSN W={4*width_N4} L={2*lambda} AS={20*width_N4*lambda} PS={10*lambda+8*width_N4} AD={20*width_N4*lambda} PD={10*lambda+8*width_N4}
+M46 Y31 T0 Y32 0 CMOSN W={width_N8} L={2*lambda} AS={5*width_N8*lambda} PS={10*lambda+2*width_N8} AD={5*width_N8*lambda} PD={10*lambda+2*width_N8}
+M47 Y32 T1 VGND_C2 0 CMOSN W={width_N8} L={2*lambda} AS={5*width_N8*lambda} PS={10*lambda+2*width_N8} AD={5*width_N8*lambda} PD={10*lambda+2*width_N8}
+M48 VGND_C2 CLK_d 0 0 CMOSN W={28*lambda} L={2*lambda} AS={5*(28*lambda)*lambda} PS={10*lambda+2*(28*lambda)} AD={5*(28*lambda)*lambda} PD={10*lambda+2*(28*lambda)}
+
+M49 C2 X3 0 0 CMOSN W={width_Ni2} L={2*lambda} AS={5*width_Ni2*lambda} PS={10*lambda+2*width_Ni2} AD={5*width_Ni2*lambda} PD={10*lambda+2*width_Ni2}
+M50 C2 X3 vdd vdd CMOSP W={width_Pi2} L={2*lambda} AS={5*width_Pi2*lambda} PS={10*lambda+2*width_Pi2} AD={5*width_Pi2*lambda} PD={10*lambda+2*width_Pi2}
+M53 C2c C2 0 0 CMOSN W={width_Ni} L={2*lambda} AS={5*width_Ni*lambda} PS={10*lambda+2*width_Ni} AD={5*width_Ni*lambda} PD={10*lambda+2*width_Ni}
+M54 C2c C2 vdd vdd CMOSP W={width_Pi} L={2*lambda} AS={5*width_Pi*lambda} PS={10*lambda+2*width_Pi} AD={5*width_Pi*lambda} PD={10*lambda+2*width_Pi}
+
+X21 C2 C2c P2 P2c S2_in vdd 0 XOR4T width_P={6*min_size} width_N={3*min_size}
+X22 S2_in CLK S2 S2c vdd 0 TSPC_DFF width_N={2*min_size} width_P={6*min_size} width_N1={4*min_size} width_P1={4*min_size} width_N2={2*min_size}
+
+*Circuit for C1 and S1 (C1, C1c on select gates; P1, P1c on data)
+M55 X4 CLK_d vdd vdd CMOSP W={width_P2} L={2*lambda} AS={5*width_P2*lambda} PS={10*lambda+2*width_P2} AD={5*width_P2*lambda} PD={10*lambda+2*width_P2}  
+M56 Y41 CLK_d vdd vdd CMOSP W={width_P1} L={2*lambda} AS={5*width_P1*lambda} PS={10*lambda+2*width_P1} AD={5*width_P1*lambda} PD={10*lambda+2*width_P1}
+M57 X4 C1 vdd vdd CMOSP W={width_P1} L={4*lambda} AS={5*width_P1*lambda} PS={10*lambda+2*width_P1} AD={5*width_P1*lambda} PD={10*lambda+2*width_P1}
+
+M58 X4 C0 Y41 0 CMOSN W={width_N10} L={2*lambda} AS={5*width_N10*lambda} PS={10*lambda+2*width_N10} AD={5*width_N10*lambda} PD={10*lambda+2*width_N10}
+M59 X4 G0 VGND_C1 0 CMOSN W={width_N4} L={2*lambda} AS={5*width_N4*lambda} PS={10*lambda+2*width_N4} AD={5*width_N4*lambda} PD={10*lambda+2*width_N4}
+M60 Y41 T0 VGND_C1 0 CMOSN W={width_N10} L={2*lambda} AS={5*width_N10*lambda} PS={10*lambda+2*width_N10} AD={5*width_N10*lambda} PD={10*lambda+2*width_N10}
+M61 VGND_C1 CLK_d 0 0 CMOSN W={28*lambda} L={2*lambda} AS={5*(28*lambda)*lambda} PS={10*lambda+2*(28*lambda)} AD={5*(28*lambda)*lambda} PD={10*lambda+2*(28*lambda)}
+
+M62 C1 X4 0 0 CMOSN W={width_Ni2} L={2*lambda} AS={5*width_Ni2*lambda} PS={10*lambda+2*width_Ni2} AD={5*width_Ni2*lambda} PD={10*lambda+2*width_Ni2}
+M63 C1 X4 vdd vdd CMOSP W={width_Pi2} L={2*lambda} AS={5*width_Pi2*lambda} PS={10*lambda+2*width_Pi2} AD={5*width_Pi2*lambda} PD={10*lambda+2*width_Pi2}
+M66 C1c C1 0 0 CMOSN W={width_Ni} L={2*lambda} AS={5*width_Ni*lambda} PS={10*lambda+2*width_Ni} AD={5*width_Ni*lambda} PD={10*lambda+2*width_Ni}
+M67 C1c C1 vdd vdd CMOSP W={width_Pi} L={2*lambda} AS={5*width_Pi*lambda} PS={10*lambda+2*width_Pi} AD={5*width_Pi*lambda} PD={10*lambda+2*width_Pi}
+
+X23 C1 C1c P1 P1c S1_in vdd 0 XOR4T width_P={6*min_size} width_N={3*min_size}
+X24 S1_in CLK S1 S1c vdd 0 TSPC_DFF width_N={2*min_size} width_P={6*min_size} width_N1={4*min_size} width_P1={4*min_size} width_N2={2*min_size}
+
+*Circuit for S0 (C0, C0c on select gates; P0, P0c on data)
+X25 C0 C0c P0 P0c S0_in vdd 0 XOR4T width_P={6*min_size} width_N={3*min_size}
+X26 S0_in CLK S0 S0c vdd 0 TSPC_DFF width_N={2*min_size} width_P={6*min_size} width_N1={4*min_size} width_P1={4*min_size} width_N2={2*min_size}
+
+*20lambda / 10lambda Inverter Loads
+M70 C4o C4 vdd vdd CMOSP W={20*lambda} L={2*lambda} AS={5*(20*lambda)*lambda} PS={10*lambda+2*(20*lambda)} AD={5*(20*lambda)*lambda} PD={10*lambda+2*(20*lambda)}
+M71 C4o C4 0 0 CMOSN W={10*lambda} L={2*lambda} AS={5*(10*lambda)*lambda} PS={10*lambda+2*(10*lambda)} AD={5*(10*lambda)*lambda} PD={10*lambda+2*(10*lambda)}
+M72 S3o S3 vdd vdd CMOSP W={20*lambda} L={2*lambda} AS={5*(20*lambda)*lambda} PS={10*lambda+2*(20*lambda)} AD={5*(20*lambda)*lambda} PD={10*lambda+2*(20*lambda)}
+M73 S3o S3 0 0 CMOSN W={10*lambda} L={2*lambda} AS={5*(10*lambda)*lambda} PS={10*lambda+2*(10*lambda)} AD={5*(10*lambda)*lambda} PD={10*lambda+2*(10*lambda)}
+M74 S2o S2 vdd vdd CMOSP W={20*lambda} L={2*lambda} AS={5*(20*lambda)*lambda} PS={10*lambda+2*(20*lambda)} AD={5*(20*lambda)*lambda} PD={10*lambda+2*(20*lambda)}
+M75 S2o S2 0 0 CMOSN W={10*lambda} L={2*lambda} AS={5*(10*lambda)*lambda} PS={10*lambda+2*(10*lambda)} AD={5*(10*lambda)*lambda} PD={10*lambda+2*(10*lambda)}
+M76 S1o S1 vdd vdd CMOSP W={20*lambda} L={2*lambda} AS={5*(20*lambda)*lambda} PS={10*lambda+2*(20*lambda)} AD={5*(20*lambda)*lambda} PD={10*lambda+2*(20*lambda)}
+M77 S1o S1 0 0 CMOSN W={10*lambda} L={2*lambda} AS={5*(10*lambda)*lambda} PS={10*lambda+2*(10*lambda)} AD={5*(10*lambda)*lambda} PD={10*lambda+2*(10*lambda)}
+M78 S0o S0 vdd vdd CMOSP W={20*lambda} L={2*lambda} AS={5*(20*lambda)*lambda} PS={10*lambda+2*(20*lambda)} AD={5*(20*lambda)*lambda} PD={10*lambda+2*(20*lambda)}
+M79 S0o S0 0 0 CMOSN W={10*lambda} L={2*lambda} AS={5*(10*lambda)*lambda} PS={10*lambda+2*(10*lambda)} AD={5*(10*lambda)*lambda} PD={10*lambda+2*(10*lambda)}
+
+.tran 1p 4800p
+
+.control
+  run
+  meas tran v1_tphl_S0 TRIG v(C0) VAL=0.9 TD=1140p RISE=1 TARG v(S0_in) VAL=0.9 TD=1140p FALL=1
+  meas tran v1_tphl_S1 TRIG v(C0) VAL=0.9 TD=1140p RISE=1 TARG v(S1_in) VAL=0.9 TD=1140p FALL=1
+  meas tran v1_tphl_S2 TRIG v(C0) VAL=0.9 TD=1140p RISE=1 TARG v(S2_in) VAL=0.9 TD=1140p FALL=1
+  meas tran v1_tphl_S3 TRIG v(C0) VAL=0.9 TD=1140p RISE=1 TARG v(S3_in) VAL=0.9 TD=1140p FALL=1
+  meas tran v1_tplh_C4 TRIG v(C0) VAL=0.9 TD=1140p RISE=1 TARG v(Y)     VAL=0.9 TD=1140p RISE=1
+
+  meas tran v2_tplh_S3 TRIG v(C0) VAL=0.9 TD=2340p RISE=1 TARG v(S3_in) VAL=0.9 TD=2340p RISE=1
+
+  meas tran v3_tphl_S3 TRIG v(A0) VAL=0.9 TD=3540p RISE=1 TARG v(S3_in) VAL=0.9 TD=3540p FALL=1
+  meas tran v3_tplh_C4 TRIG v(A0) VAL=0.9 TD=3540p RISE=1 TARG v(Y)     VAL=0.9 TD=3540p RISE=1
+
+  meas tran i_vdd_avg AVG i(VDD) FROM=600p TO=4800p
+  let p_vdd_mw = -1.8 * i_vdd_avg * 1e3
+
+  let p_clk_inst  = -v(CLK)   * i(VCLK)
+  let p_clkd_inst = -v(CLK_d) * i(VCLK_D)
+  meas tran p_clk_avg  AVG p_clk_inst  FROM=600p TO=4800p
+  meas tran p_clkd_avg AVG p_clkd_inst FROM=600p TO=4800p
+
+  let p_clk_mw   = p_clk_avg  * 1e3
+  let p_clkd_mw  = p_clkd_avg * 1e3
+  let p_total_mw = p_vdd_mw + p_clk_mw + p_clkd_mw
+
+  let pdp_s3_pj = (p_total_mw * 1e-3) * v3_tphl_S3 * 1e12
+  let pdp_c4_pj = (p_total_mw * 1e-3) * v3_tplh_C4 * 1e12
+
+  print v1_tphl_S0 v1_tphl_S1 v1_tphl_S2 v1_tphl_S3 v1_tplh_C4 v2_tplh_S3 v3_tphl_S3 v3_tplh_C4
+  print p_vdd_mw p_clk_mw p_clkd_mw p_total_mw pdp_s3_pj pdp_c4_pj
+
+  plot v(C4) v(S3)+2 v(CLK)+4
+.endc
+.end
